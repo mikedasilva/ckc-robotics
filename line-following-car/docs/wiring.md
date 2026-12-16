@@ -1,13 +1,13 @@
 # Wiring
 
-Pin assignments used by `firmware/line_follower/line_follower.ino` on the Arduino Nano.
+Pin assignments on the Arduino Nano, used by both `firmware/line_follower` and the alternative `firmware/line_follower_reverse_turn`.
 
 ## Current Arduino pin assignments
 
 | Connection               | Arduino pin |
 |--------------------------|-------------|
-| Left IR sensor OUT       | D2          |
-| Right IR sensor OUT      | D3          |
+| Left IR sensor OUT       | D3          |
+| Right IR sensor OUT      | D2          |
 | Left motor driver A-IA   | D5          |
 | Left motor driver A-IB   | D6          |
 | Right motor driver B-IA  | D9          |
@@ -19,8 +19,8 @@ The sections below give more detail on each group.
 
 | Sensor | Nano pin | Reading |
 |--------|----------|---------|
-| Left   | D2       | `LOW` = black line, `HIGH` = white surface |
-| Right  | D3       | `LOW` = black line, `HIGH` = white surface |
+| Left   | D3       | `LOW` = black line, `HIGH` = white surface |
+| Right  | D2       | `LOW` = black line, `HIGH` = white surface |
 
 ## Motors (PWM outputs to L9110S motor driver)
 

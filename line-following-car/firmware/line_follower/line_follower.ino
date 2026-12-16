@@ -4,8 +4,8 @@
 // No reversing or recovery boost
 
 // SENSOR PINS
-const int LEFT_SENSOR = 2;
-const int RIGHT_SENSOR = 3;
+const int LEFT_SENSOR = 3;
+const int RIGHT_SENSOR = 2;
 
 // MOTOR PINS
 const int LEFT_A = 5;
@@ -15,8 +15,8 @@ const int RIGHT_B = 10;
 
 // SPEEDS (0-255)
 const int RUN_SPEED = 70;
-const int START_SPEED = 110;
-const int KICK_TIME = 35;
+const int START_SPEED = 190;
+const int KICK_TIME = 75;
 
 // SENSOR STATES
 const int BLACK = LOW;
