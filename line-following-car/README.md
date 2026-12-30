@@ -12,6 +12,9 @@ firmware/
   line_follower_reverse_turn/
     line_follower_reverse_turn.ino   # Alternative version: reverses a wheel when turning
     sketch.yaml
+  motor_test/
+    motor_test.ino      # Optional check: runs each motor forward and backward
+    sketch.yaml
 docs/
   parts.md              # Parts list (electronics)
   wiring.md             # Sensor and motor pin assignments
@@ -35,7 +38,11 @@ All speeds and timings are constants at the top of the sketch for easy tuning.
 
 ### Alternative version: reverse when turning
 
-`firmware/line_follower_reverse_turn` uses the same wiring but turns more sharply. The inside wheel runs backward instead of stopping, and both wheels get a short burst of forward power when coming out of a turn. To use it, upload that sketch instead of `line_follower`.
+`firmware/line_follower_reverse_turn` is identical to `line_follower` except for turning: the inside wheel runs backward (at `REVERSE_SPEED`, which starts equal to `RUN_SPEED`) instead of stopping, so the robot turns more sharply. It uses the same wiring, pins, speeds and startup flash, so you can switch between the two by uploading the other sketch, with no hardware changes.
+
+### Motor test
+
+`firmware/motor_test` is an optional check before the sensors and wheels go on. It runs the left motor, then the right, then both, each forward for 2 seconds and then backward for 2 seconds, and repeats. The built-in LED flashes once before the left motor's test, twice before the right's and three times before both. Upload `line_follower` again afterwards.
 
 ## Uploading to the Nano
 

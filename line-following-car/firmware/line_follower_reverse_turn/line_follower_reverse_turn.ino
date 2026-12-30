@@ -1,10 +1,14 @@
-// LEGO LINE FOLLOWER: ALTERNATIVE VERSION
-// Reverses the inside wheel when turning, then gives both wheels a recovery boost.
-// The main version is ../line_follower, which stops the inside wheel instead.
 
+// LEGO LINE FOLLOWER: REVERSE-TURN VERSION
+// The same as ../line_follower, except for one thing: when turning,
+// the inside wheel runs backward instead of stopping, so the robot
+// turns more sharply. Same wiring, pins, speeds and startup flash.
+
+// SENSOR PINS
 const int LEFT_SENSOR = 3;
 const int RIGHT_SENSOR = 2;
 
+// MOTOR PINS
 const int LEFT_A = 5;
 const int LEFT_B = 6;
 const int RIGHT_A = 9;
@@ -12,75 +16,57 @@ const int RIGHT_B = 10;
 
 // SPEEDS (0-255)
 const int RUN_SPEED = 70;
-const int REVERSE_TURN_SPEED = 210;
-const int FORWARD_TURN_SPEED = 60;
-
-// MOTOR KICKSTART
 const int START_SPEED = 190;
-const int KICK_TIME = 35;
-const int REVERSE_PAUSE = 20;
+const int KICK_TIME = 75;
 
-// BOOST WHEN RETURNING TO STRAIGHT
-const int RECOVERY_SPEED = 200;
-const int RECOVERY_TIME = 100;
+// REVERSE TURNING (the only addition)
+const int REVERSE_SPEED = RUN_SPEED;  // inside wheel's backward speed
+const int REVERSE_PAUSE = 20;         // stop briefly before changing direction
 
 // SENSOR STATES
 const int BLACK = LOW;
 const int WHITE = HIGH;
 
-// Movement states
-const int STRAIGHT = 0;
-const int LEFT_TURN = 1;
-const int RIGHT_TURN = 2;
-
-int currentMovement = STRAIGHT;
-
-int leftDirection = 0;
-int rightDirection = 0;
+// MOTOR STATE TRACKING
+// Positive is forward, negative is backward
+int leftSpeed = 0;
+int rightSpeed = 0;
 
 void setup() {
-  pinMode(LEFT_SENSOR, INPUT);
-  pinMode(RIGHT_SENSOR, INPUT);
+  pinMode(LEFT_SENSOR, INPUT_PULLUP);
+  pinMode(RIGHT_SENSOR, INPUT_PULLUP);
 
   pinMode(LEFT_A, OUTPUT);
   pinMode(LEFT_B, OUTPUT);
   pinMode(RIGHT_A, OUTPUT);
   pinMode(RIGHT_B, OUTPUT);
 
+  pinMode(LED_BUILTIN, OUTPUT);
+
   stopMotors();
+
+  // Flash LED three times to identify resets
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(LED_BUILTIN, HIGH);
+    delay(100);
+    digitalWrite(LED_BUILTIN, LOW);
+    delay(100);
+  }
 }
 
 void loop() {
   int left = readStable(LEFT_SENSOR);
   int right = readStable(RIGHT_SENSOR);
 
-  int nextMovement = STRAIGHT;
-
   if (left == BLACK && right == WHITE) {
-    nextMovement = LEFT_TURN;
-  }
-  else if (left == WHITE && right == BLACK) {
-    nextMovement = RIGHT_TURN;
-  }
-
-  // Returning to straight after a correction
-  if (nextMovement == STRAIGHT &&
-      currentMovement != STRAIGHT) {
-
-    recoveryBoost();
-  }
-
-  if (nextMovement == LEFT_TURN) {
     turnLeft();
   }
-  else if (nextMovement == RIGHT_TURN) {
+  else if (left == WHITE && right == BLACK) {
     turnRight();
   }
   else {
     forward();
   }
-
-  currentMovement = nextMovement;
 }
 
 // Majority vote from 5 sensor readings
@@ -95,105 +81,80 @@ int readStable(int pin) {
   return total >= 3 ? HIGH : LOW;
 }
 
-// Drive a motor with direction-change kickstart
+// Forward and backward motor control
 void setMotor(int pinA, int pinB,
-              int speed, int &lastDirection) {
+              int speed, int &lastSpeed) {
 
-  int newDirection = 0;
+  speed = constrain(speed, -255, 255);
 
-  if (speed > 0) newDirection = 1;
-  if (speed < 0) newDirection = -1;
-
-  if (newDirection != 0 &&
-      newDirection != lastDirection) {
-
+  // Stop motor completely
+  if (speed == 0) {
     analogWrite(pinA, 0);
     analogWrite(pinB, 0);
 
-    if (lastDirection != 0) {
-      delay(REVERSE_PAUSE);
-    }
+    lastSpeed = 0;
+    return;
+  }
 
-    if (newDirection == 1) {
-      analogWrite(pinA, START_SPEED);
-      analogWrite(pinB, 0);
-    }
-    else {
-      analogWrite(pinA, 0);
-      analogWrite(pinB, START_SPEED);
-    }
+  // pinA drives forward, pinB drives backward
+  int onPin = speed > 0 ? pinA : pinB;
+  int offPin = speed > 0 ? pinB : pinA;
+  int power = abs(speed);
 
+  // Changing direction: stop first, then start as if from stopped
+  if (lastSpeed != 0 && (lastSpeed > 0) != (speed > 0)) {
+    analogWrite(pinA, 0);
+    analogWrite(pinB, 0);
+    delay(REVERSE_PAUSE);
+    lastSpeed = 0;
+  }
+
+  // Ensure the other direction is disabled
+  analogWrite(offPin, 0);
+
+  // Apply kickstart only when starting
+  // from a stopped state
+  if (lastSpeed == 0) {
+    analogWrite(onPin, max(START_SPEED, power));
     delay(KICK_TIME);
   }
 
-  if (speed > 0) {
-    analogWrite(pinA, speed);
-    analogWrite(pinB, 0);
-  }
-  else if (speed < 0) {
-    analogWrite(pinA, 0);
-    analogWrite(pinB, -speed);
-  }
-  else {
-    analogWrite(pinA, 0);
-    analogWrite(pinB, 0);
-  }
+  // Apply normal running speed
+  analogWrite(onPin, power);
 
-  lastDirection = newDirection;
+  lastSpeed = speed;
 }
 
+// LEFT MOTOR
 void setLeftMotor(int speed) {
-  setMotor(LEFT_A, LEFT_B, speed, leftDirection);
+  setMotor(LEFT_A, LEFT_B, speed, leftSpeed);
 }
 
+// RIGHT MOTOR
 void setRightMotor(int speed) {
-  setMotor(RIGHT_A, RIGHT_B, speed, rightDirection);
+  setMotor(RIGHT_A, RIGHT_B, speed, rightSpeed);
 }
 
-// Briefly boost BOTH wheels forward
-void recoveryBoost() {
-  // Stop both wheels before reversing directions
-  analogWrite(LEFT_A, 0);
-  analogWrite(LEFT_B, 0);
-  analogWrite(RIGHT_A, 0);
-  analogWrite(RIGHT_B, 0);
-
-  delay(REVERSE_PAUSE);
-
-  // Drive both forward together
-  analogWrite(LEFT_A, RECOVERY_SPEED);
-  analogWrite(LEFT_B, 0);
-  analogWrite(RIGHT_A, RECOVERY_SPEED);
-  analogWrite(RIGHT_B, 0);
-
-  delay(RECOVERY_TIME);
-
-  // Both wheels are now moving forward
-  leftDirection = 1;
-  rightDirection = 1;
-}
-
+// MOVE FORWARD
 void forward() {
   setLeftMotor(RUN_SPEED);
   setRightMotor(RUN_SPEED);
 }
 
+// TURN LEFT: left wheel backward, right wheel forward
 void turnLeft() {
-  setLeftMotor(-REVERSE_TURN_SPEED);
-  setRightMotor(FORWARD_TURN_SPEED);
+  setLeftMotor(-REVERSE_SPEED);
+  setRightMotor(RUN_SPEED);
 }
 
+// TURN RIGHT: right wheel backward, left wheel forward
 void turnRight() {
-  setLeftMotor(FORWARD_TURN_SPEED);
-  setRightMotor(-REVERSE_TURN_SPEED);
+  setRightMotor(-REVERSE_SPEED);
+  setLeftMotor(RUN_SPEED);
 }
 
+// STOP BOTH MOTORS
 void stopMotors() {
-  analogWrite(LEFT_A, 0);
-  analogWrite(LEFT_B, 0);
-  analogWrite(RIGHT_A, 0);
-  analogWrite(RIGHT_B, 0);
-
-  leftDirection = 0;
-  rightDirection = 0;
+  setLeftMotor(0);
+  setRightMotor(0);
 }

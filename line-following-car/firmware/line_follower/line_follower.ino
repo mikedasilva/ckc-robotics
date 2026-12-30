@@ -1,7 +1,8 @@
 
-// LEGO LINE FOLLOWER
-// Low Power Diagnostic Version
-// No reversing or recovery boost
+// LEGO LINE FOLLOWER: MAIN VERSION
+// When turning, the inside wheel stops and the outside wheel keeps going.
+// ../line_follower_reverse_turn is identical except that it runs the
+// inside wheel backward for sharper turns. Same wiring for both.
 
 // SENSOR PINS
 const int LEFT_SENSOR = 3;
